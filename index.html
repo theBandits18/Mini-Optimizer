@@ -1,0 +1,549 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Mini Optimizer</title>
+  <style>
+    :root {
+      --bg: #f5f1e8;
+      --panel: #fffaf0;
+      --ink: #1f2937;
+      --muted: #6b7280;
+      --accent: #0f766e;
+      --accent-dark: #115e59;
+      --line: #d6d3d1;
+      --good: #166534;
+      --bad: #b91c1c;
+      --shadow: 0 18px 48px rgba(15, 23, 42, 0.12);
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      font-family: Georgia, "Times New Roman", serif;
+      color: var(--ink);
+      background:
+        radial-gradient(circle at top left, rgba(15, 118, 110, 0.12), transparent 28%),
+        radial-gradient(circle at right, rgba(180, 83, 9, 0.12), transparent 22%),
+        linear-gradient(180deg, #f8f5ef 0%, #f1ece1 100%);
+      min-height: 100vh;
+    }
+
+    .page {
+      width: min(1100px, calc(100% - 32px));
+      margin: 0 auto;
+      padding: 36px 0 56px;
+    }
+
+    .hero {
+      padding: 28px;
+      border: 1px solid rgba(15, 118, 110, 0.14);
+      border-radius: 28px;
+      background: rgba(255, 250, 240, 0.88);
+      box-shadow: var(--shadow);
+      backdrop-filter: blur(8px);
+    }
+
+    .eyebrow {
+      margin: 0 0 12px;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      font-size: 12px;
+      color: var(--accent-dark);
+      font-weight: 700;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: clamp(2.4rem, 4vw, 4.4rem);
+      line-height: 0.98;
+      font-weight: 700;
+    }
+
+    .subtitle {
+      max-width: 760px;
+      margin: 16px 0 0;
+      font-size: 1.08rem;
+      line-height: 1.7;
+      color: var(--muted);
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: 1.15fr 0.85fr;
+      gap: 22px;
+      margin-top: 24px;
+    }
+
+    .card {
+      background: rgba(255, 250, 240, 0.96);
+      border: 1px solid var(--line);
+      border-radius: 24px;
+      box-shadow: var(--shadow);
+      padding: 22px;
+    }
+
+    .card h2 {
+      margin: 0 0 8px;
+      font-size: 1.35rem;
+    }
+
+    .card p {
+      margin: 0 0 18px;
+      color: var(--muted);
+      line-height: 1.6;
+    }
+
+    label {
+      display: block;
+      margin: 14px 0 8px;
+      font-size: 0.96rem;
+      font-weight: 700;
+    }
+
+    textarea,
+    input {
+      width: 100%;
+      border: 1px solid #cbd5e1;
+      border-radius: 16px;
+      background: #fff;
+      color: var(--ink);
+      padding: 14px 16px;
+      font: inherit;
+      transition: border-color 160ms ease, box-shadow 160ms ease, transform 160ms ease;
+    }
+
+    textarea {
+      min-height: 360px;
+      resize: vertical;
+      line-height: 1.5;
+      font-family: "Courier New", Courier, monospace;
+      font-size: 0.93rem;
+    }
+
+    textarea:focus,
+    input:focus {
+      outline: none;
+      border-color: var(--accent);
+      box-shadow: 0 0 0 4px rgba(15, 118, 110, 0.12);
+      transform: translateY(-1px);
+    }
+
+    .field-row {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 12px;
+    }
+
+    .actions {
+      display: flex;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-top: 18px;
+    }
+
+    button {
+      border: 0;
+      border-radius: 999px;
+      padding: 14px 20px;
+      font: inherit;
+      font-weight: 700;
+      cursor: pointer;
+      transition: transform 140ms ease, opacity 140ms ease, box-shadow 140ms ease;
+    }
+
+    button:hover {
+      transform: translateY(-1px);
+    }
+
+    button:disabled {
+      cursor: wait;
+      opacity: 0.7;
+      transform: none;
+    }
+
+    .primary {
+      background: var(--accent);
+      color: #fff;
+      box-shadow: 0 10px 24px rgba(15, 118, 110, 0.22);
+    }
+
+    .secondary {
+      background: #e7e5e4;
+      color: #292524;
+    }
+
+    .status {
+      min-height: 28px;
+      margin-top: 14px;
+      font-size: 0.95rem;
+      font-weight: 700;
+    }
+
+    .status.good {
+      color: var(--good);
+    }
+
+    .status.bad {
+      color: var(--bad);
+    }
+
+    .results-shell {
+      overflow: auto;
+      border-radius: 18px;
+      border: 1px solid #d6d3d1;
+      background: #fff;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      min-width: 560px;
+    }
+
+    th,
+    td {
+      padding: 12px 14px;
+      border-bottom: 1px solid #e7e5e4;
+      text-align: left;
+      font-size: 0.95rem;
+    }
+
+    th {
+      background: #f5f5f4;
+      font-size: 0.84rem;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: #44403c;
+    }
+
+    .empty {
+      padding: 18px;
+      color: var(--muted);
+      line-height: 1.6;
+    }
+
+    .endpoint-list {
+      display: grid;
+      gap: 10px;
+      margin-top: 18px;
+    }
+
+    .endpoint {
+      padding: 14px 16px;
+      border-radius: 16px;
+      background: rgba(15, 118, 110, 0.06);
+      border: 1px solid rgba(15, 118, 110, 0.1);
+      color: #134e4a;
+    }
+
+    code {
+      font-family: "Courier New", Courier, monospace;
+      font-size: 0.92em;
+    }
+
+    @media (max-width: 900px) {
+      .grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    @media (max-width: 640px) {
+      .page {
+        width: min(100% - 20px, 1100px);
+        padding-top: 20px;
+      }
+
+      .hero,
+      .card {
+        padding: 18px;
+        border-radius: 20px;
+      }
+
+      .field-row {
+        grid-template-columns: 1fr;
+      }
+
+      textarea {
+        min-height: 280px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="page">
+    <section class="hero">
+      <p class="eyebrow">Trade Exit Simulation</p>
+      <h1>Mini Optimizer</h1>
+      <p class="subtitle">
+        Test stop-loss and take-profit grids against a trade history, rank the combinations by Sharpe ratio,
+        and inspect the exact adjusted PnL outcomes returned by the deployed Python optimizer.
+      </p>
+    </section>
+
+    <section class="grid">
+      <div class="card">
+        <h2>Run Optimization</h2>
+        <p>Paste a JSON array of trades, then provide comma-separated stop-loss and take-profit candidates.</p>
+
+        <label for="trades">Trades JSON</label>
+        <textarea id="trades">[
+  {
+    "trade_id": 1,
+    "entry_time": "2024-01-01T09:30:00Z",
+    "exit_time": "2024-01-01T10:00:00Z",
+    "pnl": 10.0,
+    "mae": 2.0,
+    "mfe": 15.0
+  },
+  {
+    "trade_id": 2,
+    "entry_time": "2024-01-02T09:30:00Z",
+    "exit_time": "2024-01-02T10:00:00Z",
+    "pnl": -8.0,
+    "mae": 10.0,
+    "mfe": 1.0
+  },
+  {
+    "trade_id": 3,
+    "entry_time": "2024-01-03T09:30:00Z",
+    "exit_time": "2024-01-03T10:00:00Z",
+    "pnl": 3.0,
+    "mae": 6.0,
+    "mfe": 20.0
+  },
+  {
+    "trade_id": 4,
+    "entry_time": "2024-01-04T09:30:00Z",
+    "exit_time": "2024-01-04T10:00:00Z",
+    "pnl": 4.0,
+    "mae": 1.0,
+    "mfe": 3.0
+  }
+]</textarea>
+
+        <div class="field-row">
+          <div>
+            <label for="stop-losses">Stop Losses</label>
+            <input id="stop-losses" value="5, 8, 10">
+          </div>
+          <div>
+            <label for="take-profits">Take Profits</label>
+            <input id="take-profits" value="12, 15, 20">
+          </div>
+          <div>
+            <label for="top-n">Top N</label>
+            <input id="top-n" type="number" min="1" step="1" value="5">
+          </div>
+        </div>
+
+        <div class="actions">
+          <button id="run" class="primary">Run Optimizer</button>
+          <button id="load-example" class="secondary">Reset Example</button>
+        </div>
+
+        <div id="status" class="status"></div>
+      </div>
+
+      <div class="card">
+        <h2>Results</h2>
+        <p>The deployed API returns native Python numeric types serialized to JSON, ranked by Sharpe first.</p>
+
+        <div class="results-shell">
+          <div id="empty" class="empty">Run the example to see the best parameter combinations.</div>
+          <table id="results-table" hidden>
+            <thead>
+              <tr>
+                <th>Stop Loss</th>
+                <th>Take Profit</th>
+                <th>Sharpe</th>
+                <th>Total PnL</th>
+                <th>Stopped Out</th>
+                <th>Took Profit</th>
+              </tr>
+            </thead>
+            <tbody id="results-body"></tbody>
+          </table>
+        </div>
+
+        <div class="endpoint-list">
+          <div class="endpoint"><strong>Health:</strong> <code>/health</code></div>
+          <div class="endpoint"><strong>Optimize:</strong> <code>POST /optimize</code></div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    const exampleTrades = `[
+  {
+    "trade_id": 1,
+    "entry_time": "2024-01-01T09:30:00Z",
+    "exit_time": "2024-01-01T10:00:00Z",
+    "pnl": 10.0,
+    "mae": 2.0,
+    "mfe": 15.0
+  },
+  {
+    "trade_id": 2,
+    "entry_time": "2024-01-02T09:30:00Z",
+    "exit_time": "2024-01-02T10:00:00Z",
+    "pnl": -8.0,
+    "mae": 10.0,
+    "mfe": 1.0
+  },
+  {
+    "trade_id": 3,
+    "entry_time": "2024-01-03T09:30:00Z",
+    "exit_time": "2024-01-03T10:00:00Z",
+    "pnl": 3.0,
+    "mae": 6.0,
+    "mfe": 20.0
+  },
+  {
+    "trade_id": 4,
+    "entry_time": "2024-01-04T09:30:00Z",
+    "exit_time": "2024-01-04T10:00:00Z",
+    "pnl": 4.0,
+    "mae": 1.0,
+    "mfe": 3.0
+  }
+]`;
+
+    const tradesField = document.getElementById("trades");
+    const stopLossesField = document.getElementById("stop-losses");
+    const takeProfitsField = document.getElementById("take-profits");
+    const topNField = document.getElementById("top-n");
+    const runButton = document.getElementById("run");
+    const resetButton = document.getElementById("load-example");
+    const status = document.getElementById("status");
+    const empty = document.getElementById("empty");
+    const resultsTable = document.getElementById("results-table");
+    const resultsBody = document.getElementById("results-body");
+
+    function parseNumberList(value) {
+      return value
+        .split(",")
+        .map((part) => part.trim())
+        .filter(Boolean)
+        .map((part) => {
+          const number = Number(part);
+          if (!Number.isFinite(number)) {
+            throw new Error(`Invalid numeric value: ${part}`);
+          }
+          return number;
+        });
+    }
+
+    function setStatus(message, kind) {
+      status.textContent = message;
+      status.className = `status ${kind || ""}`.trim();
+    }
+
+    function renderResults(results) {
+      resultsBody.innerHTML = "";
+
+      if (!results.length) {
+        resultsTable.hidden = true;
+        empty.hidden = false;
+        empty.textContent = "No combinations were returned for that input.";
+        return;
+      }
+
+      for (const row of results) {
+        const tr = document.createElement("tr");
+        const values = [
+          row.stop_loss,
+          row.take_profit,
+          row.sharpe.toFixed(6),
+          row.total_pnl,
+          row.stopped_out,
+          row.took_profit
+        ];
+
+        for (const value of values) {
+          const td = document.createElement("td");
+          td.textContent = String(value);
+          tr.appendChild(td);
+        }
+
+        resultsBody.appendChild(tr);
+      }
+
+      empty.hidden = true;
+      resultsTable.hidden = false;
+    }
+
+    async function runOptimizer() {
+      let trades;
+      let stopLosses;
+      let takeProfits;
+      let topN;
+
+      try {
+        trades = JSON.parse(tradesField.value);
+        if (!Array.isArray(trades)) {
+          throw new Error("Trades JSON must be an array.");
+        }
+        stopLosses = parseNumberList(stopLossesField.value);
+        takeProfits = parseNumberList(takeProfitsField.value);
+        topN = Number(topNField.value);
+        if (!Number.isInteger(topN) || topN <= 0) {
+          throw new Error("Top N must be a positive integer.");
+        }
+      } catch (error) {
+        setStatus(error.message, "bad");
+        return;
+      }
+
+      runButton.disabled = true;
+      setStatus("Running optimization against the live API...", "");
+
+      try {
+        const response = await fetch("/optimize", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json"
+          },
+          body: JSON.stringify({
+            trades,
+            stop_losses: stopLosses,
+            take_profits: takeProfits,
+            top_n: topN
+          })
+        });
+
+        const payload = await response.json();
+        if (!response.ok) {
+          throw new Error(payload.error || "Request failed.");
+        }
+
+        renderResults(payload.results || []);
+        setStatus(`Optimization complete. Returned ${payload.count} result(s).`, "good");
+      } catch (error) {
+        setStatus(error.message || "Unable to reach the optimizer.", "bad");
+      } finally {
+        runButton.disabled = false;
+      }
+    }
+
+    resetButton.addEventListener("click", () => {
+      tradesField.value = exampleTrades;
+      stopLossesField.value = "5, 8, 10";
+      takeProfitsField.value = "12, 15, 20";
+      topNField.value = "5";
+      setStatus("Example restored.", "good");
+      resultsBody.innerHTML = "";
+      resultsTable.hidden = true;
+      empty.hidden = false;
+      empty.textContent = "Run the example to see the best parameter combinations.";
+    });
+
+    runButton.addEventListener("click", runOptimizer);
+  </script>
+</body>
+</html>
